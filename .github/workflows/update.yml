@@ -1,0 +1,30 @@
+name: Update Market Quotes
+
+on:
+  schedule:
+    # 台北時間週一～週五 17:30（UTC 09:30）
+    - cron: '30 9 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node fetch-quotes.mjs
+      - name: Commit updated prices
+        run: |
+          if [ -n "$(git status --porcelain prices.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add prices.json
+            git commit -m "chore: update market quotes $(date -u +%F)"
+            git push
+          fi
